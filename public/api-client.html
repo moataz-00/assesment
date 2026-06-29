@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Order & Payment API — Test Client</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f172a;--surface:#1e293b;--surface2:#273348;--border:#334155;
+  --accent:#6366f1;--accent2:#818cf8;--success:#22c55e;--danger:#ef4444;
+  --warn:#f59e0b;--text:#e2e8f0;--muted:#94a3b8;--radius:8px;
+}
+body{font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+
+/* ── Layout ── */
+.layout{display:flex;flex:1;min-height:0}
+nav{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 0;flex-shrink:0}
+.nav-logo{padding:8px 20px 24px;font-size:14px;font-weight:700;color:var(--accent2);letter-spacing:.5px}
+nav a{display:flex;align-items:center;gap:10px;padding:10px 20px;color:var(--muted);text-decoration:none;font-size:14px;cursor:pointer;border-left:3px solid transparent;transition:.15s}
+nav a:hover{color:var(--text);background:var(--surface2)}
+nav a.active{color:var(--accent2);border-left-color:var(--accent);background:var(--surface2)}
+.main{flex:1;overflow-y:auto;padding:28px 32px;display:flex;flex-direction:column;gap:24px}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 32px;display:flex;align-items:center;justify-content:space-between}
+.header-title{font-size:15px;font-weight:600;color:var(--text)}
+.base-url-row{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.base-url-row input{padding:5px 10px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:var(--radius);font-size:13px;width:240px}
+
+/* ── Pages ── */
+.page{display:none}
+.page.active{display:flex;flex-direction:column;gap:20px}
+
+/* ── Cards ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.card-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:14px;font-weight:600;color:var(--text)}
+.card-body{padding:20px}
+
+/* ── Form elements ── */
+.form-grid{display:grid;gap:14px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:5px}
+label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+input,select,textarea{padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:13px;width:100%;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+select option{background:var(--surface2)}
+textarea{resize:vertical;min-height:80px;font-family:monospace}
+
+/* ── Buttons ── */
+.btn{padding:9px 18px;border:none;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent2)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{opacity:.85}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--accent)}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-success{background:var(--success);color:#fff}
+.btn-warn{background:var(--warn);color:#000}
+
+/* ── Items builder ── */
+.items-list{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.item-row{display:grid;grid-template-columns:1fr 80px 100px 36px;gap:8px;align-items:center}
+.item-row input{padding:7px 10px}
+.btn-icon{padding:6px;background:var(--danger);border:none;border-radius:6px;color:#fff;cursor:pointer;font-size:14px;line-height:1}
+.btn-icon:hover{opacity:.8}
+
+/* ── Badge ── */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.badge-pending{background:#92400e30;color:#fbbf24}
+.badge-confirmed{background:#065f4630;color:#34d399}
+.badge-cancelled{background:#7f1d1d30;color:#f87171}
+.badge-successful{background:#14532d30;color:#4ade80}
+.badge-failed{background:#7f1d1d30;color:#f87171}
+.badge-credit_card{background:#1e3a5f30;color:#60a5fa}
+.badge-paypal{background:#1e3a5f30;color:#93c5fd}
+.badge-bank_transfer{background:#2d1b6930;color:#a78bfa}
+
+/* ── Table ── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+.actions{display:flex;gap:6px}
+
+/* ── Response panel ── */
+.response-bar{display:flex;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid var(--border)}
+.status-pill{padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.status-2xx{background:#14532d30;color:#4ade80}
+.status-4xx,.status-5xx{background:#7f1d1d30;color:#f87171}
+.res-time{font-size:12px;color:var(--muted)}
+pre{padding:16px 20px;overflow-x:auto;font-size:12px;color:#a5f3fc;line-height:1.6;max-height:340px;overflow-y:auto;background:transparent}
+
+/* ── Auth indicator ── */
+.auth-status{font-size:12px;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-green{background:var(--success)}
+.dot-red{background:var(--danger)}
+
+/* ── Toast ── */
+.toast-wrap{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:999}
+.toast{padding:12px 18px;border-radius:var(--radius);font-size:13px;font-weight:600;animation:slideIn .2s ease;box-shadow:0 4px 12px #0006}
+.toast-success{background:#065f46;color:#d1fae5}
+.toast-error{background:#7f1d1d;color:#fee2e2}
+.toast-info{background:#1e3a5f;color:#dbeafe}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* ── Pagination ── */
+.pagination{display:flex;align-items:center;gap:8px;padding:14px 20px;border-top:1px solid var(--border)}
+.page-info{font-size:12px;color:var(--muted);flex:1}
+.page-btns{display:flex;gap:6px}
+
+/* ── Detail modal ── */
+.modal-backdrop{position:fixed;inset:0;background:#0009;z-index:100;display:none;align-items:center;justify-content:center}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:10px;width:640px;max-width:95vw;max-height:85vh;overflow-y:auto}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-body{padding:20px}
+.btn-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:2px 6px;border-radius:4px}
+.btn-close:hover{color:var(--text);background:var(--surface2)}
+.kv{display:flex;flex-direction:column;gap:8px}
+.kv-row{display:flex;gap:8px}
+.kv-key{font-size:12px;color:var(--muted);min-width:140px;flex-shrink:0;padding-top:2px}
+.kv-val{font-size:13px;color:var(--text);word-break:break-all}
+.section-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:16px 0 10px}
+
+/* ── Empty state ── */
+.empty{text-align:center;padding:48px 20px;color:var(--muted);font-size:13px}
+.empty-icon{font-size:32px;margin-bottom:10px}
+
+/* ── Dashboard stats ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.stat-label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px}
+.stat-value{font-size:28px;font-weight:700;color:var(--text)}
+.stat-sub{font-size:12px;color:var(--muted);margin-top:4px}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* ── Loading ── */
+.spinner{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">⚡ Order & Payment Management — API Test Client</div>
+  <div style="display:flex;align-items:center;gap:20px">
+    <div class="base-url-row">
+      <span>Base URL</span>
+      <input id="baseUrl" value="http://127.0.0.1:8000">
+    </div>
+    <div class="auth-status" id="authStatus">
+      <div class="dot dot-red" id="authDot"></div>
+      <span id="authLabel">Not authenticated</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav>
+    <div class="nav-logo">API CLIENT</div>
+    <a class="active" data-page="dashboard" onclick="nav('dashboard')">📊 Dashboard</a>
+    <a data-page="auth" onclick="nav('auth')">🔐 Authentication</a>
+    <a data-page="orders" onclick="nav('orders')">📦 Orders</a>
+    <a data-page="payments" onclick="nav('payments')">💳 Payments</a>
+    <a data-page="rawRequest" onclick="nav('rawRequest')">🔧 Raw Request</a>
+  </nav>
+
+  <div class="main">
+
+    <!-- ══════════════ DASHBOARD ══════════════ -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid" id="dashStats">
+        <div class="stat-card"><div class="stat-label">Total Orders</div><div class="stat-value" id="ds-total">—</div></div>
+        <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value" id="ds-pending" style="color:var(--warn)">—</div></div>
+        <div class="stat-card"><div class="stat-label">Confirmed</div><div class="stat-value" id="ds-confirmed" style="color:var(--success)">—</div></div>
+        <div class="stat-card"><div class="stat-label">Total Payments</div><div class="stat-value" id="ds-payments" style="color:var(--accent2)">—</div></div>
+      </div>
+      <div class="quick-grid">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Recent Orders</div><button class="btn btn-ghost btn-sm" onclick="nav('orders')">View All →</button></div>
+          <div class="card-body"><div id="recentOrders"><div class="empty"><div class="empty-icon">📦</div>Login to load data</div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Recent Payments</div><button class="btn btn-ghost btn-sm" onclick="nav('payments')">View All →</button></div>
+          <div class="card-body"><div id="recentPayments"><div class="empty"><div class="empty-icon">💳</div>Login to load data</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ AUTH ══════════════ -->
+    <div class="page" id="page-auth">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Login</div></div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="field"><label>Email</label><input id="loginEmail" value="demo@example.com" placeholder="demo@example.com"></div>
+              <div class="field"><label>Password</label><input type="password" id="loginPassword" value="password" placeholder="password"></div>
+              <button class="btn btn-primary" onclick="doLogin()">Login & Save Token</button>
+            </div>
+            <div style="margin-top:12px;font-size:12px;color:var(--muted)">
+              Quick fill:
+              <a href="#" style="color:var(--accent2)" onclick="quickFill('demo@example.com','password')">demo@example.com</a> /
+              <a href="#" style="color:var(--accent2)" onclick="quickFill('admin@example.com','password')">admin@example.com</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Register</div></div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="field"><label>Name</label><input id="regName" placeholder="John Doe"></div>
+              <div class="field"><label>Email</label><input id="regEmail" placeholder="john@example.com"></div>
+              <div class="field"><label>Password</label><input type="password" id="regPassword" value="password" placeholder="password"></div>
+              <div class="field"><label>Confirm Password</label><input type="password" id="regPasswordConf" value="password" placeholder="password"></div>
+              <button class="btn btn-primary" onclick="doRegister()">Register</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Current Token</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" onclick="doMe()">GET /auth/me</button>
+            <button class="btn btn-danger btn-sm" onclick="doLogout()">Logout</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="field">
+            <label>Bearer Token</label>
+            <textarea id="tokenField" style="height:60px;font-size:11px" placeholder="Token will appear here after login..." oninput="tokenChanged()"></textarea>
+          </div>
+        </div>
+        <div id="authResponse" style="display:none">
+          <div class="response-bar"><span id="authStatusPill" class="status-pill"></span><span id="authResTime" class="res-time"></span></div>
+          <pre id="authPre"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ ORDERS ══════════════ -->
+    <div class="page" id="page-orders">
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Create Order</div>
+          <button class="btn btn-ghost btn-sm" onclick="toggleSection('createOrderForm')">Toggle Form</button>
+        </div>
+        <div id="createOrderForm" class="card-body">
+          <div class="form-grid">
+            <div class="form-row">
+              <div class="field"><label>Customer Name</label><input id="oName" placeholder="Jane Doe"></div>
+              <div class="field"><label>Customer Email</label><input id="oEmail" placeholder="jane@example.com" type="email"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label>Customer Phone</label><input id="oPhone" placeholder="+201000000000"></div>
+              <div class="field">
+                <label>Status</label>
+                <select id="oStatus">
+                  <option value="pending">Pending</option>
+                  <option value="confirmed">Confirmed</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                <label style="margin:0">Order Items</label>
+                <button class="btn btn-ghost btn-sm" onclick="addItemRow()">+ Add Item</button>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 80px 100px 36px;gap:8px;margin-bottom:6px;padding:0 2px">
+                <span style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase">Product Name</span>
+                <span style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase">Qty</span>
+                <span style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase">Price</span>
+                <span></span>
+              </div>
+              <div class="items-list" id="itemsList"></div>
+              <div style="font-size:13px;color:var(--muted);margin-top:8px">Calculated Total: <strong id="calcTotal" style="color:var(--text)">$0.00</strong></div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" onclick="submitOrder()">Create Order</button>
+              <button class="btn btn-ghost" onclick="prefillSampleOrder()">Fill Sample Data</button>
+            </div>
+          </div>
+        </div>
+        <div id="orderCreateResponse" style="display:none">
+          <div class="response-bar"><span id="ocrStatusPill" class="status-pill"></span><span id="ocrTime" class="res-time"></span></div>
+          <pre id="ocrPre"></pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Orders List</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="filterStatus" style="width:auto;padding:6px 10px;font-size:12px" onchange="loadOrders(1)">
+              <option value="">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <select id="perPageOrders" style="width:auto;padding:6px 10px;font-size:12px" onchange="loadOrders(1)">
+              <option value="5">5 / page</option>
+              <option value="10" selected>10 / page</option>
+              <option value="20">20 / page</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="loadOrders(1)">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>Customer</th><th>Email</th><th>Status</th><th>Total</th><th>Items</th><th>Created</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ordersBody"><tr><td colspan="8" class="empty"><div class="empty-icon">📦</div>Login and click Refresh</td></tr></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="ordersPagination" style="display:none">
+          <div class="page-info" id="ordersPageInfo"></div>
+          <div class="page-btns">
+            <button class="btn btn-ghost btn-sm" id="ordersPrev" onclick="loadOrders(ordersPage-1)">← Prev</button>
+            <button class="btn btn-ghost btn-sm" id="ordersNext" onclick="loadOrders(ordersPage+1)">Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ PAYMENTS ══════════════ -->
+    <div class="page" id="page-payments">
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Process Payment</div>
+          <button class="btn btn-ghost btn-sm" onclick="toggleSection('createPaymentForm')">Toggle Form</button>
+        </div>
+        <div id="createPaymentForm" class="card-body">
+          <div class="form-grid">
+            <div class="form-row">
+              <div class="field">
+                <label>Order ID</label>
+                <input id="payOrderId" type="number" placeholder="Order ID (must be confirmed)">
+              </div>
+              <div class="field">
+                <label>Payment Method</label>
+                <select id="payMethod">
+                  <option value="credit_card">Credit Card</option>
+                  <option value="paypal">PayPal</option>
+                  <option value="bank_transfer">Bank Transfer</option>
+                </select>
+              </div>
+            </div>
+            <div style="font-size:12px;color:var(--muted);background:var(--surface2);padding:10px 14px;border-radius:6px;border:1px solid var(--border)">
+              ℹ️ Payment can only be processed for orders with status <strong style="color:var(--success)">confirmed</strong>. Bank transfer results in <strong style="color:var(--warn)">pending</strong> payment status; credit card and PayPal result in <strong style="color:var(--success)">successful</strong>.
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" onclick="submitPayment()">Process Payment</button>
+            </div>
+          </div>
+        </div>
+        <div id="paymentCreateResponse" style="display:none">
+          <div class="response-bar"><span id="pcrStatusPill" class="status-pill"></span><span id="pcrTime" class="res-time"></span></div>
+          <pre id="pcrPre"></pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Payments List</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="filterOrderId" type="number" placeholder="Filter by Order ID" style="width:160px;padding:6px 10px;font-size:12px" oninput="loadPayments(1)">
+            <select id="perPagePayments" style="width:auto;padding:6px 10px;font-size:12px" onchange="loadPayments(1)">
+              <option value="5">5 / page</option>
+              <option value="10" selected>10 / page</option>
+              <option value="20">20 / page</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="loadPayments(1)">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>Payment UUID</th><th>Order</th><th>Method</th><th>Status</th><th>Amount</th><th>Created</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="paymentsBody"><tr><td colspan="8" class="empty"><div class="empty-icon">💳</div>Login and click Refresh</td></tr></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="paymentsPagination" style="display:none">
+          <div class="page-info" id="paymentsPageInfo"></div>
+          <div class="page-btns">
+            <button class="btn btn-ghost btn-sm" id="paymentsPrev" onclick="loadPayments(paymentsPage-1)">← Prev</button>
+            <button class="btn btn-ghost btn-sm" id="paymentsNext" onclick="loadPayments(paymentsPage+1)">Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ RAW REQUEST ══════════════ -->
+    <div class="page" id="page-rawRequest">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Raw HTTP Request</div></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div style="display:flex;gap:8px">
+              <select id="rawMethod" style="width:120px">
+                <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+              </select>
+              <input id="rawPath" value="/api/orders" style="flex:1" placeholder="/api/orders">
+              <button class="btn btn-primary" onclick="sendRaw()">Send</button>
+            </div>
+            <div class="field">
+              <label>Request Body (JSON)</label>
+              <textarea id="rawBody" style="height:140px;font-family:monospace" placeholder='{"key": "value"}'></textarea>
+            </div>
+            <div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:600">Quick endpoints:</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                <button class="btn btn-ghost btn-sm" onclick="setRaw('GET','/api/orders')">GET orders</button>
+                <button class="btn btn-ghost btn-sm" onclick="setRaw('GET','/api/payments')">GET payments</button>
+                <button class="btn btn-ghost btn-sm" onclick="setRaw('GET','/api/auth/me')">GET /me</button>
+                <button class="btn btn-ghost btn-sm" onclick="setRaw('GET','/api/orders?status=pending')">GET pending orders</button>
+                <button class="btn btn-ghost btn-sm" onclick="setRaw('GET','/api/orders?status=confirmed')">GET confirmed orders</button>
+                <button class="btn btn-ghost btn-sm" onclick="setRaw('DELETE','/api/orders/1')">DELETE order/1</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="rawResponse" style="display:none">
+          <div class="response-bar">
+            <span id="rawStatusPill" class="status-pill"></span>
+            <span id="rawResTime" class="res-time"></span>
+            <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="copyRaw()">Copy</button>
+          </div>
+          <pre id="rawPre"></pre>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- .main -->
+</div><!-- .layout -->
+
+<!-- Detail Modal -->
+<div class="modal-backdrop" id="detailModal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div style="font-size:15px;font-weight:600" id="modalTitle">Detail</div>
+      <button class="btn-close" onclick="document.getElementById('detailModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Edit Order Modal -->
+<div class="modal-backdrop" id="editModal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div style="font-size:15px;font-weight:600">Edit Order</div>
+      <button class="btn-close" onclick="document.getElementById('editModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <input type="hidden" id="editOrderId">
+        <div class="form-row">
+          <div class="field"><label>Customer Name</label><input id="editName"></div>
+          <div class="field"><label>Customer Email</label><input id="editEmail" type="email"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>Customer Phone</label><input id="editPhone"></div>
+          <div class="field">
+            <label>Status</label>
+            <select id="editStatus">
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button class="btn btn-primary" onclick="submitEditOrder()">Save Changes</button>
+          <button class="btn btn-ghost" onclick="document.getElementById('editModal').classList.remove('open')">Cancel</button>
+        </div>
+      </div>
+      <div id="editResponse" style="display:none;margin-top:16px">
+        <div class="response-bar"><span id="editStatusPill" class="status-pill"></span><span id="editResTime" class="res-time"></span></div>
+        <pre id="editPre"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let token = localStorage.getItem('api_token') || '';
+let ordersPage = 1, ordersTotal = 0, ordersMeta = null;
+let paymentsPage = 1, paymentsTotal = 0, paymentsMeta = null;
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function base() { return document.getElementById('baseUrl').value.replace(/\/$/, ''); }
+function authHdr() { return token ? { Authorization: 'Bearer ' + token } : {}; }
+
+function toast(msg, type = 'info') {
+  const w = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  w.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function statusPill(code) {
+  const cls = code >= 200 && code < 300 ? '2xx' : code >= 400 ? '4xx' : '5xx';
+  return `<span class="status-pill status-${cls}">${code}</span>`;
+}
+
+function badge(val, prefix = '') {
+  const key = (prefix + val).toLowerCase().replace(/ /g, '_');
+  return `<span class="badge badge-${key}">${val}</span>`;
+}
+
+function fmt(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function money(v) { return '$' + parseFloat(v).toFixed(2); }
+
+function showRes(panelId, pillId, timeId, preId, status, body, ms) {
+  const panel = document.getElementById(panelId);
+  panel.style.display = 'block';
+  document.getElementById(pillId).outerHTML = statusPill(status).replace('class="', `id="${pillId}" class="`);
+  // re-fetch after outerHTML swap
+  document.getElementById(pillId).outerHTML = statusPill(status).replace('class="', `id="${pillId}" class="`);
+  document.getElementById(timeId).textContent = ms + 'ms';
+  document.getElementById(preId).textContent = JSON.stringify(body, null, 2);
+  panel.style.display = 'block';
+  // force pill update
+  setTimeout(() => {
+    const p = document.getElementById(pillId);
+    if (p) p.outerHTML = statusPill(status).replace('class="', `id="${pillId}" class="`);
+  }, 0);
+}
+
+async function api(method, path, body) {
+  const url = base() + path;
+  const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json', ...authHdr() };
+  const opt = { method, headers };
+  if (body) opt.body = JSON.stringify(body);
+  const t0 = Date.now();
+  const res = await fetch(url, opt);
+  const ms = Date.now() - t0;
+  let data;
+  try { data = await res.json(); } catch (e) { data = { _raw: await res.text().catch(() => '') }; }
+  return { status: res.status, ok: res.ok, data, ms };
+}
+
+// ── Nav ────────────────────────────────────────────────────────────────────
+function nav(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelector(`nav a[data-page="${page}"]`).classList.add('active');
+  if (page === 'orders') loadOrders(1);
+  if (page === 'payments') loadPayments(1);
+  if (page === 'dashboard') loadDashboard();
+}
+
+function toggleSection(id) {
+  const el = document.getElementById(id);
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+// ── Auth state ─────────────────────────────────────────────────────────────
+function updateAuthStatus(authenticated, name) {
+  const dot = document.getElementById('authDot');
+  const lbl = document.getElementById('authLabel');
+  dot.className = 'dot ' + (authenticated ? 'dot-green' : 'dot-red');
+  lbl.textContent = authenticated ? ('Logged in' + (name ? ' as ' + name : '')) : 'Not authenticated';
+  document.getElementById('tokenField').value = token;
+}
+
+function tokenChanged() {
+  token = document.getElementById('tokenField').value.trim();
+  localStorage.setItem('api_token', token);
+  updateAuthStatus(!!token);
+}
+
+// ── Auth actions ───────────────────────────────────────────────────────────
+function quickFill(email, pass) {
+  document.getElementById('loginEmail').value = email;
+  document.getElementById('loginPassword').value = pass;
+  return false;
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value;
+  const pass = document.getElementById('loginPassword').value;
+  const r = await api('POST', '/api/auth/login', { email, password: pass });
+  renderAuthRes(r);
+  if (r.ok && r.data.access_token) {
+    token = r.data.access_token;
+    localStorage.setItem('api_token', token);
+    updateAuthStatus(true, r.data.user?.name);
+    toast('Logged in successfully!', 'success');
+    loadDashboard();
+  } else {
+    toast('Login failed: ' + (r.data.message || r.status), 'error');
+  }
+}
+
+async function doRegister() {
+  const name = document.getElementById('regName').value;
+  const email = document.getElementById('regEmail').value;
+  const pass = document.getElementById('regPassword').value;
+  const conf = document.getElementById('regPasswordConf').value;
+  const r = await api('POST', '/api/auth/register', { name, email, password: pass, password_confirmation: conf });
+  renderAuthRes(r);
+  if (r.ok) {
+    if (r.data.access_token) {
+      token = r.data.access_token;
+      localStorage.setItem('api_token', token);
+      updateAuthStatus(true, r.data.user?.name);
+    }
+    toast('Registered successfully!', 'success');
+  } else {
+    toast('Registration failed: ' + (r.data.message || r.status), 'error');
+  }
+}
+
+async function doMe() {
+  const r = await api('GET', '/api/auth/me');
+  renderAuthRes(r);
+  if (r.ok) updateAuthStatus(true, r.data.name);
+}
+
+async function doLogout() {
+  await api('POST', '/api/auth/logout');
+  token = ''; localStorage.removeItem('api_token');
+  updateAuthStatus(false);
+  document.getElementById('tokenField').value = '';
+  toast('Logged out', 'info');
+}
+
+function renderAuthRes(r) {
+  const panel = document.getElementById('authResponse');
+  panel.style.display = 'block';
+  document.getElementById('authStatusPill').className = 'status-pill status-' + (r.status < 300 ? '2xx' : '4xx');
+  document.getElementById('authStatusPill').textContent = r.status;
+  document.getElementById('authResTime').textContent = r.ms + 'ms';
+  document.getElementById('authPre').textContent = JSON.stringify(r.data, null, 2);
+}
+
+// ── Orders ─────────────────────────────────────────────────────────────────
+let itemCounter = 0;
+function addItemRow(name = '', qty = 1, price = '') {
+  const id = ++itemCounter;
+  const row = document.createElement('div');
+  row.className = 'item-row';
+  row.id = 'item-' + id;
+  row.innerHTML = `
+    <input placeholder="Product name" value="${name}" class="item-name">
+    <input type="number" placeholder="1" value="${qty}" min="1" class="item-qty" oninput="recalcTotal()">
+    <input type="number" placeholder="0.00" value="${price}" step="0.01" min="0" class="item-price" oninput="recalcTotal()">
+    <button class="btn-icon" onclick="document.getElementById('item-${id}').remove();recalcTotal()">✕</button>
+  `;
+  document.getElementById('itemsList').appendChild(row);
+  recalcTotal();
+}
+
+function recalcTotal() {
+  let total = 0;
+  document.querySelectorAll('#itemsList .item-row').forEach(row => {
+    const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+    const price = parseFloat(row.querySelector('.item-price').value) || 0;
+    total += qty * price;
+  });
+  document.getElementById('calcTotal').textContent = money(total);
+}
+
+function prefillSampleOrder() {
+  document.getElementById('oName').value = 'Alex Johnson';
+  document.getElementById('oEmail').value = 'alex@example.com';
+  document.getElementById('oPhone').value = '+201234567890';
+  document.getElementById('oStatus').value = 'confirmed';
+  document.getElementById('itemsList').innerHTML = '';
+  addItemRow('Mechanical Keyboard', 1, 120);
+  addItemRow('Wireless Mouse', 2, 45.99);
+  addItemRow('USB-C Hub', 1, 59.99);
+}
+
+async function submitOrder() {
+  const items = [];
+  document.querySelectorAll('#itemsList .item-row').forEach(row => {
+    const name = row.querySelector('.item-name').value.trim();
+    const qty = parseInt(row.querySelector('.item-qty').value) || 0;
+    const price = parseFloat(row.querySelector('.item-price').value) || 0;
+    if (name && qty > 0 && price > 0) items.push({ product_name: name, quantity: qty, price });
+  });
+  if (!items.length) { toast('Add at least one item', 'error'); return; }
+  const payload = {
+    customer_name: document.getElementById('oName').value,
+    customer_email: document.getElementById('oEmail').value,
+    customer_phone: document.getElementById('oPhone').value,
+    status: document.getElementById('oStatus').value,
+    items,
+  };
+  const r = await api('POST', '/api/orders', payload);
+  renderPanel('orderCreateResponse', 'ocrStatusPill', 'ocrTime', 'ocrPre', r);
+  if (r.ok) {
+    toast('Order created! ID: ' + r.data.data?.id, 'success');
+    loadOrders(1);
+  } else {
+    toast('Failed: ' + (r.data.message || r.status), 'error');
+  }
+}
+
+async function loadOrders(page = 1) {
+  if (!token) return;
+  ordersPage = page;
+  const status = document.getElementById('filterStatus').value;
+  const perPage = document.getElementById('perPageOrders').value;
+  let path = `/api/orders?page=${page}&per_page=${perPage}`;
+  if (status) path += '&status=' + status;
+  const r = await api('GET', path);
+  if (!r.ok) { toast('Failed to load orders', 'error'); return; }
+  ordersMeta = r.data.meta;
+  renderOrdersTable(r.data.data || []);
+  renderPagination('ordersPagination', 'ordersPageInfo', 'ordersPrev', 'ordersNext', r.data.meta, ordersPage);
+}
+
+function renderOrdersTable(orders) {
+  const tbody = document.getElementById('ordersBody');
+  if (!orders.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty"><div class="empty-icon">📦</div>No orders found</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = orders.map(o => `
+    <tr>
+      <td><strong>#${o.id}</strong></td>
+      <td>${o.customer_name}</td>
+      <td style="color:var(--muted)">${o.customer_email}</td>
+      <td>${badge(o.status)}</td>
+      <td><strong>${money(o.total)}</strong></td>
+      <td style="color:var(--muted)">${(o.items || []).length} item(s)</td>
+      <td style="color:var(--muted)">${fmt(o.created_at)}</td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-ghost btn-sm" onclick="showOrderDetail(${o.id})">View</button>
+          <button class="btn btn-warn btn-sm" onclick="openEditOrder(${o.id},'${escHtml(o.customer_name)}','${escHtml(o.customer_email)}','${escHtml(o.customer_phone||'')}','${o.status}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteOrder(${o.id})">Delete</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function escHtml(s) { return String(s).replace(/'/g, "\\'"); }
+
+async function showOrderDetail(id) {
+  const r = await api('GET', '/api/orders/' + id);
+  if (!r.ok) { toast('Not found', 'error'); return; }
+  const o = r.data.data;
+  const itemsHtml = (o.items || []).map(i =>
+    `<tr><td>${i.product_name}</td><td>${i.quantity}</td><td>${money(i.price)}</td><td>${money(i.quantity * i.price)}</td></tr>`
+  ).join('');
+  const paymentsHtml = (o.payments || []).map(p =>
+    `<tr><td>${p.payment_id?.slice(0,8)}…</td><td>${badge(p.method, '')}</td><td>${badge(p.status)}</td><td>${money(p.amount)}</td></tr>`
+  ).join('');
+  document.getElementById('modalTitle').textContent = `Order #${o.id}`;
+  document.getElementById('modalBody').innerHTML = `
+    <div class="kv">
+      <div class="kv-row"><div class="kv-key">Customer</div><div class="kv-val">${o.customer_name}</div></div>
+      <div class="kv-row"><div class="kv-key">Email</div><div class="kv-val">${o.customer_email}</div></div>
+      <div class="kv-row"><div class="kv-key">Phone</div><div class="kv-val">${o.customer_phone || '—'}</div></div>
+      <div class="kv-row"><div class="kv-key">Status</div><div class="kv-val">${badge(o.status)}</div></div>
+      <div class="kv-row"><div class="kv-key">Total</div><div class="kv-val"><strong>${money(o.total)}</strong></div></div>
+      <div class="kv-row"><div class="kv-key">Created</div><div class="kv-val">${fmt(o.created_at)}</div></div>
+    </div>
+    <div class="section-title">Items</div>
+    <table><thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Subtotal</th></tr></thead>
+    <tbody>${itemsHtml || '<tr><td colspan="4" style="color:var(--muted)">No items</td></tr>'}</tbody></table>
+    ${o.payments && o.payments.length ? `
+    <div class="section-title">Payments</div>
+    <table><thead><tr><th>UUID</th><th>Method</th><th>Status</th><th>Amount</th></tr></thead>
+    <tbody>${paymentsHtml}</tbody></table>` : ''}
+  `;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function openEditOrder(id, name, email, phone, status) {
+  document.getElementById('editOrderId').value = id;
+  document.getElementById('editName').value = name;
+  document.getElementById('editEmail').value = email;
+  document.getElementById('editPhone').value = phone;
+  document.getElementById('editStatus').value = status;
+  document.getElementById('editResponse').style.display = 'none';
+  document.getElementById('editModal').classList.add('open');
+}
+
+async function submitEditOrder() {
+  const id = document.getElementById('editOrderId').value;
+  const payload = {
+    customer_name: document.getElementById('editName').value,
+    customer_email: document.getElementById('editEmail').value,
+    customer_phone: document.getElementById('editPhone').value,
+    status: document.getElementById('editStatus').value,
+  };
+  const r = await api('PUT', '/api/orders/' + id, payload);
+  document.getElementById('editResponse').style.display = 'block';
+  document.getElementById('editStatusPill').textContent = r.status;
+  document.getElementById('editStatusPill').className = 'status-pill status-' + (r.ok ? '2xx' : '4xx');
+  document.getElementById('editResTime').textContent = r.ms + 'ms';
+  document.getElementById('editPre').textContent = JSON.stringify(r.data, null, 2);
+  if (r.ok) {
+    toast('Order #' + id + ' updated!', 'success');
+    loadOrders(ordersPage);
+  } else {
+    toast('Update failed: ' + (r.data.message || r.status), 'error');
+  }
+}
+
+async function deleteOrder(id) {
+  if (!confirm(`Delete order #${id}? This cannot be undone.`)) return;
+  const r = await api('DELETE', '/api/orders/' + id);
+  if (r.status === 204 || r.ok) {
+    toast('Order #' + id + ' deleted', 'success');
+    loadOrders(ordersPage);
+  } else {
+    toast((r.data?.message || 'Cannot delete order'), 'error');
+  }
+}
+
+// ── Payments ───────────────────────────────────────────────────────────────
+async function submitPayment() {
+  const orderId = parseInt(document.getElementById('payOrderId').value);
+  const method = document.getElementById('payMethod').value;
+  if (!orderId) { toast('Enter an Order ID', 'error'); return; }
+  const r = await api('POST', '/api/payments', { order_id: orderId, method });
+  renderPanel('paymentCreateResponse', 'pcrStatusPill', 'pcrTime', 'pcrPre', r);
+  if (r.ok) {
+    toast('Payment processed! Status: ' + r.data.data?.status, 'success');
+    loadPayments(1);
+  } else {
+    toast((r.data?.message || 'Payment failed'), 'error');
+  }
+}
+
+async function loadPayments(page = 1) {
+  if (!token) return;
+  paymentsPage = page;
+  const orderId = document.getElementById('filterOrderId').value;
+  const perPage = document.getElementById('perPagePayments').value;
+  let path = `/api/payments?page=${page}&per_page=${perPage}`;
+  if (orderId) path += '&order_id=' + orderId;
+  const r = await api('GET', path);
+  if (!r.ok) { toast('Failed to load payments', 'error'); return; }
+  paymentsMeta = r.data.meta;
+  renderPaymentsTable(r.data.data || []);
+  renderPagination('paymentsPagination', 'paymentsPageInfo', 'paymentsPrev', 'paymentsNext', r.data.meta, paymentsPage);
+}
+
+function renderPaymentsTable(payments) {
+  const tbody = document.getElementById('paymentsBody');
+  if (!payments.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty"><div class="empty-icon">💳</div>No payments found</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = payments.map(p => `
+    <tr>
+      <td><strong>#${p.id}</strong></td>
+      <td style="font-family:monospace;font-size:11px;color:var(--muted)">${p.payment_id?.slice(0,12)}…</td>
+      <td><a href="#" style="color:var(--accent2)" onclick="loadOrderDetail(${p.order_id})">#${p.order_id}</a></td>
+      <td>${badge(p.method, '')}</td>
+      <td>${badge(p.status)}</td>
+      <td><strong>${money(p.amount)}</strong></td>
+      <td style="color:var(--muted)">${fmt(p.created_at)}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="showPaymentDetail(${p.id})">View</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function showPaymentDetail(id) {
+  const r = await api('GET', '/api/payments/' + id);
+  if (!r.ok) { toast('Not found', 'error'); return; }
+  const p = r.data.data;
+  const gw = p.gateway_response || {};
+  document.getElementById('modalTitle').textContent = `Payment #${p.id}`;
+  document.getElementById('modalBody').innerHTML = `
+    <div class="kv">
+      <div class="kv-row"><div class="kv-key">Payment UUID</div><div class="kv-val" style="font-family:monospace;font-size:11px">${p.payment_id}</div></div>
+      <div class="kv-row"><div class="kv-key">Order</div><div class="kv-val">#${p.order_id}</div></div>
+      <div class="kv-row"><div class="kv-key">Method</div><div class="kv-val">${badge(p.method, '')}</div></div>
+      <div class="kv-row"><div class="kv-key">Status</div><div class="kv-val">${badge(p.status)}</div></div>
+      <div class="kv-row"><div class="kv-key">Amount</div><div class="kv-val"><strong>${money(p.amount)}</strong></div></div>
+      <div class="kv-row"><div class="kv-key">Created</div><div class="kv-val">${fmt(p.created_at)}</div></div>
+    </div>
+    <div class="section-title">Gateway Response</div>
+    <pre style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;max-height:200px">${JSON.stringify(gw, null, 2)}</pre>
+    ${p.order ? `
+    <div class="section-title">Associated Order</div>
+    <div class="kv">
+      <div class="kv-row"><div class="kv-key">Customer</div><div class="kv-val">${p.order.customer_name}</div></div>
+      <div class="kv-row"><div class="kv-key">Order Status</div><div class="kv-val">${badge(p.order.status)}</div></div>
+      <div class="kv-row"><div class="kv-key">Order Total</div><div class="kv-val">${money(p.order.total)}</div></div>
+    </div>` : ''}
+  `;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+async function loadOrderDetail(id) {
+  nav('orders');
+  setTimeout(() => showOrderDetail(id), 300);
+  return false;
+}
+
+// ── Raw Request ────────────────────────────────────────────────────────────
+function setRaw(method, path, body = '') {
+  document.getElementById('rawMethod').value = method;
+  document.getElementById('rawPath').value = path;
+  document.getElementById('rawBody').value = body;
+}
+
+async function sendRaw() {
+  const method = document.getElementById('rawMethod').value;
+  const path = document.getElementById('rawPath').value;
+  const rawBody = document.getElementById('rawBody').value.trim();
+  let body = null;
+  if (rawBody) { try { body = JSON.parse(rawBody); } catch (e) { toast('Invalid JSON body', 'error'); return; } }
+  const r = await api(method, path, body);
+  renderPanel('rawResponse', 'rawStatusPill', 'rawResTime', 'rawPre', r);
+}
+
+function copyRaw() {
+  navigator.clipboard.writeText(document.getElementById('rawPre').textContent);
+  toast('Copied!', 'success');
+}
+
+// ── Shared render helpers ─────────────────────────────────────────────────
+function renderPanel(panelId, pillId, timeId, preId, r) {
+  document.getElementById(panelId).style.display = 'block';
+  const pill = document.getElementById(pillId);
+  pill.textContent = r.status;
+  pill.className = 'status-pill status-' + (r.status < 300 ? '2xx' : '4xx');
+  document.getElementById(timeId).textContent = r.ms + 'ms';
+  document.getElementById(preId).textContent = JSON.stringify(r.data, null, 2);
+}
+
+function renderPagination(wrapId, infoId, prevId, nextId, meta, page) {
+  if (!meta) return;
+  const wrap = document.getElementById(wrapId);
+  wrap.style.display = 'flex';
+  document.getElementById(infoId).textContent =
+    `Page ${meta.current_page} of ${meta.last_page} — ${meta.total} total`;
+  document.getElementById(prevId).disabled = page <= 1;
+  document.getElementById(nextId).disabled = page >= meta.last_page;
+}
+
+// ── Dashboard ──────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  if (!token) return;
+  const [allR, confR, pendR, payR] = await Promise.all([
+    api('GET', '/api/orders?per_page=5'),
+    api('GET', '/api/orders?status=confirmed&per_page=1'),
+    api('GET', '/api/orders?status=pending&per_page=1'),
+    api('GET', '/api/payments?per_page=5'),
+  ]);
+  if (allR.ok) {
+    document.getElementById('ds-total').textContent = allR.data.meta?.total || '—';
+    const recent = (allR.data.data || []).slice(0, 5);
+    document.getElementById('recentOrders').innerHTML = recent.length
+      ? `<div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Customer</th><th>Status</th><th>Total</th></tr></thead><tbody>
+          ${recent.map(o => `<tr><td>#${o.id}</td><td>${o.customer_name}</td><td>${badge(o.status)}</td><td>${money(o.total)}</td></tr>`).join('')}
+        </tbody></table></div>`
+      : '<div class="empty"><div class="empty-icon">📦</div>No orders</div>';
+  }
+  if (pendR.ok) document.getElementById('ds-pending').textContent = pendR.data.meta?.total || '0';
+  if (confR.ok) document.getElementById('ds-confirmed').textContent = confR.data.meta?.total || '0';
+  if (payR.ok) {
+    document.getElementById('ds-payments').textContent = payR.data.meta?.total || '—';
+    const recent = (payR.data.data || []).slice(0, 5);
+    document.getElementById('recentPayments').innerHTML = recent.length
+      ? `<div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Method</th><th>Status</th><th>Amount</th></tr></thead><tbody>
+          ${recent.map(p => `<tr><td>#${p.id}</td><td>${badge(p.method,'')}</td><td>${badge(p.status)}</td><td>${money(p.amount)}</td></tr>`).join('')}
+        </tbody></table></div>`
+      : '<div class="empty"><div class="empty-icon">💳</div>No payments</div>';
+  }
+}
+
+// ── Modal ──────────────────────────────────────────────────────────────────
+function closeModal(e) {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+if (token) {
+  updateAuthStatus(true);
+  loadDashboard();
+} else {
+  updateAuthStatus(false);
+}
+// Start with one item row
+addItemRow();
+</script>
+</body>
+</html>
